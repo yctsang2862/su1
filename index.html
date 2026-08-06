@@ -1,0 +1,1146 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>小學數學速算神獸大冒險</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            user-select: none;
+            -webkit-user-select: none;
+            font-family: 'Noto Sans TC', sans-serif;
+            box-sizing: border-box;
+        }
+        .font-game {
+            font-family: 'Fredoka One', 'Noto Sans TC', cursive;
+        }
+        /* Custom scrollbar for codex */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #fbbf24;
+            border-radius: 10px;
+        }
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+        }
+        .glow-btn {
+            transition: all 0.2s ease;
+            box-shadow: 0 6px 0 rgba(0, 0, 0, 0.3);
+        }
+        .glow-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 15px rgba(251, 191, 36, 0.4), 0 6px 0 rgba(0, 0, 0, 0.3);
+        }
+        .glow-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.3);
+        }
+        @keyframes pulse-glow {
+            0%, 100% { filter: drop-shadow(0 0 15px rgba(234, 179, 8, 0.8)); }
+            50% { filter: drop-shadow(0 0 30px rgba(239, 68, 68, 0.9)); }
+        }
+        .beast-rage {
+            animation: pulse-glow 1s infinite alternate;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-white min-h-screen overflow-hidden flex flex-col items-center justify-center relative">
+
+    <canvas id="gameCanvas" class="absolute inset-0 w-full h-full z-0 block"></canvas>
+
+    <!-- Top Navigation Header -->
+    <header class="absolute top-0 left-0 w-full p-4 z-20 flex justify-between items-center bg-gradient-to-b from-slate-950/80 to-transparent">
+        <div class="flex items-center gap-3 cursor-pointer" onclick="goHome()">
+            <div class="w-10 h-10 rounded-full bg-amber-400 flex items-center justify-center text-slate-900 font-bold text-xl shadow-lg border-2 border-white">
+                🐉
+            </div>
+            <div>
+                <h1 class="text-xl md:text-2xl font-black text-amber-300 font-game tracking-wide drop-shadow-md">速算神獸大冒險</h1>
+                <p class="text-xs text-slate-300 hidden md:block">香港小學數學速算訓練寶典</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+            <button id="soundToggleBtn" onclick="toggleAudio()" class="px-3 py-2 bg-slate-800/80 hover:bg-slate-700 text-amber-300 rounded-xl border border-amber-400/30 flex items-center gap-2 text-sm font-bold transition">
+                <span id="soundIcon">🔊</span> <span id="soundText" class="hidden sm:inline">音效: 開</span>
+            </button>
+            <button onclick="openCodex()" class="px-3 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white rounded-xl font-bold text-sm shadow-md flex items-center gap-1 border border-purple-300/30">
+                📖 <span>速算圖鑑</span>
+            </button>
+        </div>
+    </header>
+
+    <main id="uiOverlay" class="relative z-10 w-full max-w-4xl px-4 flex flex-col items-center justify-center">
+
+        <!-- ================= MAIN MENU ================= -->
+        <div id="menuScreen" class="w-full flex flex-col items-center text-center space-y-6">
+            <div class="glass-panel p-6 md:p-10 rounded-3xl w-full max-w-2xl border border-amber-400/30">
+                <div class="inline-block px-4 py-1 bg-amber-400/20 text-amber-300 rounded-full text-sm font-bold mb-3 border border-amber-400/40">
+                    ✨ 適合 P.3 - P.6 香港學生 ✨
+                </div>
+                <h2 class="text-3xl md:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-yellow-200 to-amber-500 font-game mb-4 drop-shadow">
+                    喚醒神獸！極速運算！
+                </h2>
+                <p class="text-slate-300 text-sm md:text-base mb-8">
+                    掌握「湊十湊百」、「乘以11」、「頭同尾合十」等香港小學核心速算口訣，解鎖烈空座與阿爾宙斯！
+                </p>
+
+                <!-- Level Selector -->
+                <div class="mb-8">
+                    <label class="block text-amber-300 text-sm font-bold mb-3">選擇挑戰等級（年級課程）：</label>
+                    <div class="grid grid-cols-3 gap-3">
+                        <button onclick="selectLevel('low')" id="lvl-low" class="lvl-btn p-3 rounded-2xl bg-emerald-600/60 border-2 border-emerald-400 font-bold hover:bg-emerald-500 transition text-sm md:text-base">
+                            🌱 低年級<br><span class="text-xs opacity-80">P.3 - P.4 基礎</span>
+                        </button>
+                        <button onclick="selectLevel('med')" id="lvl-med" class="lvl-btn p-3 rounded-2xl bg-slate-800/80 border-2 border-slate-600 font-bold hover:bg-blue-600 transition text-sm md:text-base">
+                            🔥 中年級<br><span class="text-xs opacity-80">P.4 - P.5 進階</span>
+                        </button>
+                        <button onclick="selectLevel('high')" id="lvl-high" class="lvl-btn p-3 rounded-2xl bg-slate-800/80 border-2 border-slate-600 font-bold hover:bg-purple-600 transition text-sm md:text-base">
+                            ⚡ 高年級<br><span class="text-xs opacity-80">P.5 - P.6 挑戰</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Game Mode Buttons -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <button onclick="startGame('adventure')" class="glow-btn py-4 px-6 bg-gradient-to-r from-emerald-500 to-teal-600 rounded-2xl font-black text-lg text-white border-2 border-emerald-300 flex flex-col items-center justify-center">
+                        <span class="text-2xl mb-1">🗺️</span>
+                        <span>進度模式</span>
+                        <span class="text-xs font-normal opacity-90">地圖闖關 ‧ 解鎖神獸</span>
+                    </button>
+                    <button onclick="startGame('survival')" class="glow-btn py-4 px-6 bg-gradient-to-r from-amber-500 to-orange-600 rounded-2xl font-black text-lg text-white border-2 border-amber-300 flex flex-col items-center justify-center">
+                        <span class="text-2xl mb-1">🔥</span>
+                        <span>限時生存</span>
+                        <span class="text-xs font-normal opacity-90">60秒狂暴 ‧ 連擊加倍</span>
+                    </button>
+                    <button onclick="startGame('battle')" class="glow-btn py-4 px-6 bg-gradient-to-r from-purple-600 to-pink-600 rounded-2xl font-black text-lg text-white border-2 border-pink-300 flex flex-col items-center justify-center">
+                        <span class="text-2xl mb-1">⚔️</span>
+                        <span>AI 對決</span>
+                        <span class="text-xs font-normal opacity-90">神獸競速 ‧ 先得10分</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= MAP STAGE SELECTOR ================= -->
+        <div id="mapScreen" class="w-full hidden flex-col items-center">
+            <div class="glass-panel p-6 rounded-3xl w-full max-w-3xl border border-amber-400/30">
+                <div class="flex justify-between items-center mb-6">
+                    <button onclick="showScreen('menuScreen')" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 rounded-xl text-sm font-bold border border-slate-600">
+                        ⬅️ 返回選單
+                    </button>
+                    <h2 class="text-2xl font-black text-amber-300">神獸冒險地圖</h2>
+                    <div id="mapScoreBadge" class="text-sm font-bold text-emerald-300 bg-emerald-950/60 px-3 py-1 rounded-lg border border-emerald-500/40">
+                        總星星: ⭐ 0
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4" id="stageGrid">
+                    <!-- Stages dynamically generated -->
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= GAMEPLAY INTERFACE ================= -->
+        <div id="gameplayScreen" class="w-full hidden flex-col items-center">
+            
+            <!-- HUD Header -->
+            <div class="w-full max-w-2xl glass-panel p-4 rounded-2xl mb-4 flex justify-between items-center border border-amber-400/30">
+                <div class="flex items-center gap-3">
+                    <div id="beastAvatar" class="w-12 h-12 rounded-full bg-slate-800 border-2 border-amber-400 flex items-center justify-center text-2xl">
+                        🐉
+                    </div>
+                    <div>
+                        <div id="beastName" class="font-black text-amber-300 text-base">綠空龍 (烈空座)</div>
+                        <div id="gameModeTitle" class="text-xs text-slate-300">進度關卡 1-1</div>
+                    </div>
+                </div>
+
+                <!-- Game Mode Dynamic Stats -->
+                <div class="flex items-center gap-4 text-right">
+                    <div id="timerContainer" class="hidden">
+                        <div class="text-xs text-slate-400">剩餘時間</div>
+                        <div id="timerVal" class="text-2xl font-black text-amber-400 font-game">60s</div>
+                    </div>
+                    <div id="heartsContainer" class="hidden flex gap-1 text-xl">
+                        ❤️ ❤️ ❤️
+                    </div>
+                    <div id="scoreContainer">
+                        <div class="text-xs text-slate-400">目前得分</div>
+                        <div id="scoreVal" class="text-2xl font-black text-emerald-400 font-game">0</div>
+                    </div>
+                    <div id="comboContainer" class="hidden">
+                        <div class="text-xs text-amber-400 font-bold">連擊 Combo</div>
+                        <div id="comboVal" class="text-2xl font-black text-amber-300 font-game">x0</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- AI Race Bar (Battle Mode Only) -->
+            <div id="raceBarContainer" class="w-full max-w-2xl glass-panel p-3 rounded-xl mb-4 hidden border border-purple-500/40">
+                <div class="flex justify-between text-xs font-bold mb-1">
+                    <span class="text-cyan-300">🎮 玩家進度: <span id="playerRaceVal">0</span>/10</span>
+                    <span class="text-pink-300">🤖 AI 神獸進度: <span id="aiRaceVal">0</span>/10</span>
+                </div>
+                <div class="relative w-full h-4 bg-slate-900 rounded-full overflow-hidden border border-slate-700">
+                    <div id="playerProgressBar" class="absolute top-0 left-0 h-full bg-gradient-to-r from-cyan-500 to-blue-500 transition-all duration-300" style="width: 0%"></div>
+                    <div id="aiProgressBar" class="absolute top-0 left-0 h-full bg-gradient-to-r from-pink-500 to-rose-500 opacity-70 transition-all duration-300" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- Question & Options Card -->
+            <div id="questionCard" class="w-full max-w-2xl glass-panel p-6 md:p-8 rounded-3xl border-2 border-amber-400/40 text-center relative overflow-hidden">
+                
+                <!-- Speed Math Shortcut Tag -->
+                <div class="flex justify-between items-center mb-4">
+                    <span id="skillTag" class="px-3 py-1 bg-amber-400/20 text-amber-300 rounded-full text-xs font-bold border border-amber-400/30">
+                        口訣秘笈：湊百法
+                    </span>
+                    <button onclick="useHint()" class="px-4 py-1.5 bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-black rounded-full text-xs shadow-lg flex items-center gap-1">
+                        💡 神獸錦囊 (提示)
+                    </button>
+                </div>
+
+                <!-- Math Problem Display -->
+                <div id="problemDisplay" class="text-4xl md:text-6xl font-black text-white my-6 font-game tracking-wider drop-shadow-lg">
+                    98 + 47 = ?
+                </div>
+
+                <!-- Choices Grid -->
+                <div id="optionsGrid" class="grid grid-cols-2 gap-4 mt-6">
+                    <!-- Dynamic option buttons -->
+                </div>
+            </div>
+
+            <!-- Hint Modal Box (In-game) -->
+            <div id="hintBox" class="w-full max-w-2xl mt-4 glass-panel p-5 rounded-2xl hidden border-2 border-yellow-400/60 bg-slate-900/95 animate-bounce-short">
+                <div class="flex items-start gap-3">
+                    <div class="text-3xl">📜</div>
+                    <div class="text-left flex-1">
+                        <h4 id="hintTitle" class="font-black text-amber-300 text-base mb-1">神獸口訣錦囊：湊百法</h4>
+                        <p id="hintText" class="text-slate-200 text-sm leading-relaxed mb-2">
+                            接近 100 的數字先當成 100 加！<br>
+                            👉 98 + 47 = (100 - 2) + 47 = 100 + 47 - 2 = 145
+                        </p>
+                        <button onclick="speakText(document.getElementById('hintText').innerText)" class="text-xs bg-amber-400/20 hover:bg-amber-400/30 text-amber-300 px-3 py-1 rounded-lg border border-amber-400/30 font-bold flex items-center gap-1">
+                            🗣️ 朗讀口訣秘笈
+                        </button>
+                    </div>
+                    <button onclick="closeHint()" class="text-slate-400 hover:text-white font-bold text-xl">✕</button>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- ================= RESULT SCREEN ================= -->
+        <div id="resultScreen" class="w-full hidden flex-col items-center">
+            <div class="glass-panel p-8 rounded-3xl w-full max-w-lg text-center border-2 border-amber-400/50">
+                <div id="resultEmoji" class="text-6xl mb-3">🏆</div>
+                <h2 id="resultTitle" class="text-3xl font-black text-amber-300 font-game mb-2">太棒了！挑戰成功！</h2>
+                <p id="resultEncouragement" class="text-emerald-300 font-bold text-sm mb-6">你的數學小宇宙正在爆發！神獸非常認可你的速算實力！</p>
+
+                <div class="bg-slate-900/80 p-4 rounded-2xl mb-6 space-y-3 border border-slate-700 text-left">
+                    <div class="flex justify-between text-sm">
+                        <span class="text-slate-400">最終得分</span>
+                        <span id="finalScore" class="font-black text-amber-300 text-lg">1200</span>
+                    </div>
+                    <div class="flex justify-between text-sm">
+                        <span class="text-slate-400">最高連擊 (Combo)</span>
+                        <span id="finalCombo" class="font-black text-emerald-400 text-lg">8x</span>
+                    </div>
+                    <div class="flex justify-between text-sm">
+                        <span class="text-slate-400">獲得評價</span>
+                        <span id="finalRank" class="font-black text-purple-300 text-lg">S 級速算神童</span>
+                    </div>
+                </div>
+
+                <div class="flex gap-3">
+                    <button onclick="goHome()" class="flex-1 py-3 bg-slate-800 hover:bg-slate-700 rounded-xl font-bold border border-slate-600">
+                        🏠 返回主選單
+                    </button>
+                    <button onclick="restartGame()" class="flex-1 py-3 bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-black rounded-xl shadow-lg">
+                        🔄 再玩一次
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= SPEED MATH CODEX (圖鑑) MODAL ================= -->
+        <div id="codexModal" class="fixed inset-0 z-50 hidden bg-slate-950/90 backdrop-blur-md p-4 flex items-center justify-center">
+            <div class="glass-panel w-full max-w-3xl max-h-[85vh] rounded-3xl p-6 flex flex-col border border-purple-400/40">
+                <div class="flex justify-between items-center mb-4 pb-3 border-b border-slate-700">
+                    <div class="flex items-center gap-2">
+                        <span class="text-2xl">📜</span>
+                        <h3 class="text-2xl font-black text-amber-300 font-game">香港小學速算神獸秘笈圖鑑</h3>
+                    </div>
+                    <button onclick="closeCodex()" class="text-slate-400 hover:text-white text-2xl font-bold">✕</button>
+                </div>
+
+                <!-- Codex List -->
+                <div class="flex-1 overflow-y-auto space-y-4 pr-2" id="codexList">
+                    <!-- Dynamically populated -->
+                </div>
+
+                <div class="mt-4 pt-3 border-t border-slate-700 text-center">
+                    <button onclick="closeCodex()" class="px-6 py-2 bg-purple-600 hover:bg-purple-500 rounded-xl font-bold text-white">
+                        理解口訣，返回大冒險
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        /* ===================================================================
+         * 1. WEB AUDIO API & SPEECH SYNTHESIS ENGINE
+         * =================================================================== */
+        let audioCtx = null;
+        let soundEnabled = true;
+        let bgmInterval = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContext();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function toggleAudio() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('soundIcon').innerText = soundEnabled ? '🔊' : '🔇';
+            document.getElementById('soundText').innerText = soundEnabled ? '音效: 開' : '音效: 關';
+            
+            if (!soundEnabled) {
+                stopBGM();
+            } else {
+                initAudio();
+                startBGM();
+            }
+        }
+
+        // Web Audio Synth SFX
+        function playSound(type) {
+            if (!soundEnabled) return;
+            initAudio();
+
+            const now = audioCtx.currentTime;
+
+            if (type === 'click') {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(800, now);
+                osc.frequency.exponentialRampToValueAtTime(400, now + 0.05);
+                gain.gain.setValueAtTime(0.3, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.05);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(now + 0.05);
+            } 
+            else if (type === 'correct') {
+                // Arpeggio C5 - E5 - G5 - C6
+                const freqs = [523.25, 659.25, 783.99, 1046.50];
+                freqs.forEach((freq, idx) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.06);
+                    gain.gain.setValueAtTime(0, now + idx * 0.06);
+                    gain.gain.linearRampToValueAtTime(0.3, now + idx * 0.06 + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.25);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now + idx * 0.06);
+                    osc.stop(now + idx * 0.06 + 0.25);
+                });
+            } 
+            else if (type === 'wrong') {
+                // Gentle low warm double tone
+                [220, 180].forEach(freq => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now);
+                    osc.frequency.linearRampToValueAtTime(freq - 30, now + 0.3);
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start();
+                    osc.stop(now + 0.3);
+                });
+            } 
+            else if (type === 'combo') {
+                // Frequency sweep + energy chime
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(300, now);
+                osc.frequency.exponentialRampToValueAtTime(1200, now + 0.4);
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.linearRampToValueAtTime(0.4, now + 0.2);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.45);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(now + 0.45);
+            }
+        }
+
+        // Playful 8-bit Synthesized BGM Loop
+        function startBGM() {
+            if (bgmInterval || !soundEnabled) return;
+            initAudio();
+
+            const notes = [261.63, 329.63, 392.00, 523.25, 392.00, 329.63, 293.66, 349.23];
+            let step = 0;
+
+            bgmInterval = setInterval(() => {
+                if (!soundEnabled || !audioCtx) return;
+                const now = audioCtx.currentTime;
+                
+                // Melody Osc
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(notes[step % notes.length], now);
+                gain.gain.setValueAtTime(0.05, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(now + 0.23);
+
+                // Bass Osc
+                if (step % 2 === 0) {
+                    const bass = audioCtx.createOscillator();
+                    const bassGain = audioCtx.createGain();
+                    bass.type = 'triangle';
+                    bass.frequency.setValueAtTime(notes[step % notes.length] / 2, now);
+                    bassGain.gain.setValueAtTime(0.06, now);
+                    bassGain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+                    bass.connect(bassGain);
+                    bassGain.connect(audioCtx.destination);
+                    bass.start();
+                    bass.stop(now + 0.41);
+                }
+
+                step++;
+            }, 250);
+        }
+
+        function stopBGM() {
+            if (bgmInterval) {
+                clearInterval(bgmInterval);
+                bgmInterval = null;
+            }
+        }
+
+        // Web Speech API for Cantonese / Traditional Chinese TTS
+        function speakText(text) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const cleanText = text.replace(/[👉✨💡]/g, '');
+                const utterance = new SpeechSynthesisUtterance(cleanText);
+                utterance.lang = 'zh-HK'; // Prefer HK Cantonese, falls back to Chinese
+                utterance.rate = 1.0;
+                utterance.pitch = 1.1; // Slightly friendly higher pitch
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+
+        /* ===================================================================
+         * 2. SPEED MATH RULES & QUESTION GENERATOR
+         * =================================================================== */
+        const SPEED_MATH_CODEX = [
+            {
+                id: 'c1',
+                level: 'low',
+                title: '湊十法 / 湊百法',
+                shortcut: '接近100先當成100算，多加要減返！',
+                formula: '例如 98 + 47 ➔ (100 - 2) + 47 = 145',
+                example: '89 + 56 ➔ (100 - 11) + 56 = 145',
+                desc: '當遇上 98, 99, 89 等接近 100 的數字時，補湊成 100 再調整尾數，計算快一倍！'
+            },
+            {
+                id: 'c2',
+                level: 'low',
+                title: '加減拆數法',
+                shortcut: '減 99 等於減 100 再加返 1！',
+                formula: '356 - 99 ➔ 356 - 100 + 1 = 257',
+                example: '482 - 198 ➔ 482 - 200 + 2 = 284',
+                desc: '減去接近整百的數字，直接減去整百，然後加回補數。'
+            },
+            {
+                id: 'c3',
+                level: 'med',
+                title: '乘以 11 捷算法',
+                shortcut: '口訣：「兩頭拉開，中間相加」',
+                formula: '35 × 11 ➔ 3 _ (3+5) _ 5 ➔ 385',
+                example: '62 × 11 ➔ 6 _ (6+2) _ 2 ➔ 682',
+                desc: '任意兩位數乘以 11，把十位與個位拉開，中間填入兩數之和。若滿十則進位。'
+            },
+            {
+                id: 'c4',
+                level: 'med',
+                title: '乘以 25 捷算法',
+                shortcut: '口訣：「除以 4，補兩個 0」',
+                formula: '24 × 25 ➔ (24 ÷ 4) × 100 ➔ 600',
+                example: '32 × 25 ➔ (32 ÷ 4) × 100 ➔ 800',
+                desc: '因為 25 = 100 ÷ 4，所以乘以 25 就等於除以 4 再乘 100。'
+            },
+            {
+                id: 'c5',
+                level: 'med',
+                title: '頭同尾合十（兩位數乘法）',
+                shortcut: '口訣：「頭×(頭+1)放前，尾×尾放後」',
+                formula: '34 × 36 ➔ 前:3×4=12, 後:4×6=24 ➔ 1224',
+                example: '73 × 77 ➔ 前:7×8=56, 後:3×7=21 ➔ 5621',
+                desc: '十位數字相同，且個位數字相加等於 10 的乘法，可用此神級口訣秒殺！'
+            },
+            {
+                id: 'c6',
+                level: 'high',
+                title: '拆解因數法 (1.25 × 8 = 10)',
+                shortcut: '看到 1.25 就找 8，看到 2.5 就找 4！',
+                formula: '16 × 1.25 ➔ 2 × (8 × 1.25) = 20',
+                example: '24 × 2.5 ➔ 6 × (4 × 2.5) = 60',
+                desc: '巧用 1.25 × 8 = 10，2.5 × 4 = 10 把複雜小數轉化為整數計算。'
+            },
+            {
+                id: 'c7',
+                level: 'high',
+                title: '百分數常用分數轉換',
+                shortcut: '牢記：12.5% = 1/8, 25% = 1/4, 75% = 3/4',
+                formula: '64 × 12.5% ➔ 64 × (1/8) = 8',
+                example: '120 × 75% ➔ 120 × (3/4) = 90',
+                desc: '把百分數化為最簡分數，直接進行約分計算，速度提升 300%！'
+            }
+        ];
+
+        function generateQuestion(level) {
+            let q = {};
+            if (level === 'low') {
+                const type = Math.floor(Math.random() * 2);
+                if (type === 0) { // 湊百法 98 + X
+                    const base = 98;
+                    const add = Math.floor(Math.random() * 40) + 15;
+                    const ans = base + add;
+                    q = {
+                        problem: `${base} + ${add} = ?`,
+                        ans: ans,
+                        skill: '口訣秘笈：湊百法',
+                        hintTitle: '神獸錦囊：湊百法',
+                        hintText: `👉 98 接近 100！先當成 100 加，再減返 2！\n算式：(100 + ${add}) - 2 = ${ans}`
+                    };
+                } else { // 加減拆數法 X - 99
+                    const base = Math.floor(Math.random() * 300) + 200;
+                    const sub = 99;
+                    const ans = base - sub;
+                    q = {
+                        problem: `${base} - ${sub} = ?`,
+                        ans: ans,
+                        skill: '口訣秘笈：加減拆數法',
+                        hintTitle: '神獸錦囊：拆數法',
+                        hintText: `👉 減 99 等於減 100 再加返 1！\n算式：${base} - 100 + 1 = ${ans}`
+                    };
+                }
+            } else if (level === 'med') {
+                const type = Math.floor(Math.random() * 3);
+                if (type === 0) { // 乘以 11
+                    const tens = Math.floor(Math.random() * 6) + 2;
+                    const ones = Math.floor(Math.random() * 7) + 1;
+                    const num = tens * 10 + ones;
+                    const ans = num * 11;
+                    q = {
+                        problem: `${num} × 11 = ?`,
+                        ans: ans,
+                        skill: '口訣秘笈：乘以 11 捷算法',
+                        hintTitle: '神獸錦囊：兩頭拉開，中間相加',
+                        hintText: `👉 兩頭拉開 (${tens} 與 ${ones})，中間放 (${tens}+${ones}=${tens+ones})！\n結果：${ans}`
+                    };
+                } else if (type === 1) { // 乘以 25
+                    const mult = (Math.floor(Math.random() * 8) + 2) * 4; // multiple of 4
+                    const ans = mult * 25;
+                    q = {
+                        problem: `${mult} × 25 = ?`,
+                        ans: ans,
+                        skill: '口訣秘笈：乘以 25 捷算法',
+                        hintTitle: '神獸錦囊：除以 4，補兩個 0',
+                        hintText: `👉 25 = 100 ÷ 4！先用 ${mult} ÷ 4 = ${mult/4}，再補兩個 0！\n結果：${ans}`
+                    };
+                } else { // 頭同尾合十
+                    const tens = Math.floor(Math.random() * 8) + 1;
+                    const o1 = Math.floor(Math.random() * 8) + 1;
+                    const o2 = 10 - o1;
+                    const n1 = tens * 10 + o1;
+                    const n2 = tens * 10 + o2;
+                    const ans = n1 * n2;
+                    q = {
+                        problem: `${n1} × ${n2} = ?`,
+                        ans: ans,
+                        skill: '口訣秘笈：頭同尾合十',
+                        hintTitle: '神獸錦囊：頭×(頭+1)放前，尾×尾放後',
+                        hintText: `👉 前半部：${tens} × ${tens+1} = ${tens*(tens+1)}\n👉 後半部：${o1} × ${o2} = ${o1*o2}\n組合結果：${ans}`
+                    };
+                }
+            } else { // High Level
+                const type = Math.floor(Math.random() * 2);
+                if (type === 0) { // 1.25 x 8
+                    const mult = (Math.floor(Math.random() * 5) + 1) * 8;
+                    const ans = mult * 1.25;
+                    q = {
+                        problem: `${mult} × 1.25 = ?`,
+                        ans: ans,
+                        skill: '口訣秘笈：拆解因數法',
+                        hintTitle: '神獸錦囊：找尋 8 × 1.25 = 10',
+                        hintText: `👉 把 ${mult} 拆出 8！${mult/8} × (8 × 1.25) = ${mult/8} × 10 = ${ans}`
+                    };
+                } else { // Percentage
+                    const percents = [{p: '12.5%', frac: 8}, {p: '25%', frac: 4}, {p: '75%', frac: 4, mult: 3}];
+                    const item = percents[Math.floor(Math.random() * percents.length)];
+                    const factor = Math.floor(Math.random() * 8) + 2;
+                    const base = factor * item.frac;
+                    let ans = base / item.frac;
+                    if (item.mult) ans *= item.mult;
+                    q = {
+                        problem: `${base} × ${item.p} = ?`,
+                        ans: ans,
+                        skill: '口訣秘笈：百分數常用分數轉換',
+                        hintTitle: '神獸錦囊：化為最簡分數',
+                        hintText: `👉 ${item.p} 可以直接換算為分數！\n算式：${base} ÷ ${item.frac} ${item.mult ? '× ' + item.mult : ''} = ${ans}`
+                    };
+                }
+            }
+
+            // Generate 3 wrong choices
+            const choices = new Set([q.ans]);
+            while (choices.size < 4) {
+                const offset = (Math.floor(Math.random() * 5) + 1) * (Math.random() > 0.5 ? 10 : 1) * (Math.random() > 0.5 ? 1 : -1);
+                const wrong = q.ans + offset;
+                if (wrong > 0 && wrong !== q.ans) choices.add(wrong);
+            }
+
+            q.options = Array.from(choices).sort(() => Math.random() - 0.5);
+            return q;
+        }
+
+
+        /* ===================================================================
+         * 3. GAME STATE MANAGEMENT
+         * =================================================================== */
+        let currentLevel = 'low'; // low, med, high
+        let currentMode = 'adventure'; // adventure, survival, battle
+        let currentStageIndex = 0;
+        let questionIndex = 0;
+        let score = 0;
+        let combo = 0;
+        let maxCombo = 0;
+        let hearts = 3;
+        let timer = 60;
+        let timerId = null;
+        let currentQuestion = null;
+
+        // Race Mode variables
+        let playerRaceScore = 0;
+        let aiRaceScore = 0;
+        let aiRaceTimer = null;
+
+        // Beasts Database
+        const BEASTS = [
+            { name: '綠空龍 (烈空坐)', avatar: '🐉', color: '#10b981', aura: 'rgba(16, 185, 129, 0.4)' },
+            { name: '粉紅夢幻 (超夢)', avatar: '🔮', color: '#ec4899', aura: 'rgba(236, 72, 153, 0.4)' },
+            { name: '聖光阿爾宙斯', avatar: '🌟', color: '#f59e0b', aura: 'rgba(245, 158, 11, 0.4)' },
+            { name: '森林時拉比', avatar: '🍃', color: '#84cc16', aura: 'rgba(132, 204, 22, 0.4)' },
+            { name: '許願星基拉祈', avatar: '⭐', color: '#eab308', aura: 'rgba(234, 179, 8, 0.4)' }
+        ];
+
+        function selectLevel(lvl) {
+            currentLevel = lvl;
+            playSound('click');
+            document.querySelectorAll('.lvl-btn').forEach(btn => {
+                btn.classList.remove('bg-emerald-600/60', 'bg-blue-600/60', 'bg-purple-600/60', 'border-emerald-400', 'border-blue-400', 'border-purple-400');
+                btn.classList.add('bg-slate-800/80', 'border-slate-600');
+            });
+            const activeBtn = document.getElementById(`lvl-${lvl}`);
+            activeBtn.classList.remove('bg-slate-800/80', 'border-slate-600');
+            if (lvl === 'low') activeBtn.classList.add('bg-emerald-600/60', 'border-emerald-400');
+            if (lvl === 'med') activeBtn.classList.add('bg-blue-600/60', 'border-blue-400');
+            if (lvl === 'high') activeBtn.classList.add('bg-purple-600/60', 'border-purple-400');
+        }
+
+        function showScreen(screenId) {
+            ['menuScreen', 'mapScreen', 'gameplayScreen', 'resultScreen'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+                document.getElementById(id).classList.remove('flex');
+            });
+            const target = document.getElementById(screenId);
+            target.classList.remove('hidden');
+            target.classList.add('flex');
+        }
+
+        function goHome() {
+            playSound('click');
+            clearInterval(timerId);
+            clearInterval(aiRaceTimer);
+            showScreen('menuScreen');
+        }
+
+        function startGame(mode, stageIdx = 0) {
+            playSound('click');
+            currentMode = mode;
+            currentStageIndex = stageIdx;
+            score = 0;
+            combo = 0;
+            maxCombo = 0;
+            questionIndex = 0;
+            hearts = 3;
+            timer = 60;
+            playerRaceScore = 0;
+            aiRaceScore = 0;
+
+            if (mode === 'adventure') {
+                if (stageIdx === 0 && !document.getElementById('mapScreen').classList.contains('hidden')) {
+                    // Stage chosen from map
+                } else if (stageIdx === 0) {
+                    renderStageMap();
+                    showScreen('mapScreen');
+                    return;
+                }
+            }
+
+            // Setup UI based on mode
+            document.getElementById('timerContainer').classList.toggle('hidden', mode !== 'survival');
+            document.getElementById('heartsContainer').classList.toggle('hidden', mode !== 'survival');
+            document.getElementById('comboContainer').classList.toggle('hidden', mode !== 'survival');
+            document.getElementById('raceBarContainer').classList.toggle('hidden', mode !== 'battle');
+
+            const beast = BEASTS[currentStageIndex % BEASTS.length];
+            document.getElementById('beastAvatar').innerText = beast.avatar;
+            document.getElementById('beastName').innerText = beast.name;
+            document.getElementById('gameModeTitle').innerText = 
+                mode === 'adventure' ? `關卡 ${currentStageIndex + 1} (${currentLevel.toUpperCase()})` :
+                mode === 'survival' ? '限時生存挑戰' : 'AI 神獸對決競速';
+
+            showScreen('gameplayScreen');
+            closeHint();
+
+            if (mode === 'survival') {
+                startSurvivalTimer();
+            } else if (mode === 'battle') {
+                startAIBattleLogic();
+            }
+
+            nextQuestion();
+        }
+
+        function renderStageMap() {
+            const grid = document.getElementById('stageGrid');
+            grid.innerHTML = '';
+            for (let i = 0; i < 6; i++) {
+                const beast = BEASTS[i % BEASTS.length];
+                const card = document.createElement('div');
+                card.className = "glass-panel p-5 rounded-2xl border border-amber-400/30 flex flex-col items-center text-center hover:scale-105 transition cursor-pointer";
+                card.onclick = () => startGame('adventure', i);
+                card.innerHTML = `
+                    <div class="text-4xl mb-2">${beast.avatar}</div>
+                    <div class="font-bold text-amber-300 text-sm mb-1">第 ${i+1} 關：${beast.name}</div>
+                    <div class="text-xs text-slate-300 mb-3">速算考驗 5 題</div>
+                    <button class="px-4 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs rounded-full shadow">
+                        出發挑戰 ➔
+                    </button>
+                `;
+                grid.appendChild(card);
+            }
+        }
+
+        function nextQuestion() {
+            closeHint();
+            currentQuestion = generateQuestion(currentLevel);
+            document.getElementById('skillTag').innerText = currentQuestion.skill;
+            document.getElementById('problemDisplay').innerText = currentQuestion.problem;
+            
+            const optionsGrid = document.getElementById('optionsGrid');
+            optionsGrid.innerHTML = '';
+            
+            currentQuestion.options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = "glow-btn py-4 px-6 bg-slate-800/90 hover:bg-amber-500 hover:text-slate-950 text-white font-black text-2xl md:text-3xl rounded-2xl border-2 border-slate-600 transition flex items-center justify-center";
+                btn.innerText = opt;
+                btn.onclick = () => checkAnswer(opt);
+                optionsGrid.appendChild(btn);
+            });
+
+            updateHUD();
+        }
+
+        function checkAnswer(selected) {
+            if (selected === currentQuestion.ans) {
+                // Correct!
+                combo++;
+                if (combo > maxCombo) maxCombo = combo;
+
+                if (combo >= 3) {
+                    playSound('combo');
+                    triggerParticleBurst(true);
+                } else {
+                    playSound('correct');
+                    triggerParticleBurst(false);
+                }
+
+                const gainedScore = 100 * (currentMode === 'survival' && combo >= 3 ? 2 : 1);
+                score += gainedScore;
+
+                if (currentMode === 'battle') {
+                    playerRaceScore++;
+                    if (playerRaceScore >= 10) {
+                        endGame(true, "你成功擊敗了 AI 神獸！速度驚人！");
+                        return;
+                    }
+                }
+
+                questionIndex++;
+                if (currentMode === 'adventure' && questionIndex >= 5) {
+                    endGame(true, "成功通過本關神獸考驗！解鎖了全新速算秘笈！");
+                    return;
+                }
+
+                nextQuestion();
+            } else {
+                // Wrong
+                combo = 0;
+                playSound('wrong');
+                
+                if (currentMode === 'survival') {
+                    hearts--;
+                    if (hearts <= 0) {
+                        endGame(false, "加油！神獸正吸收你的經驗值，再試一次！");
+                        return;
+                    }
+                }
+
+                // Friendly encouragement popup on question card
+                const pDisplay = document.getElementById('problemDisplay');
+                const originalText = pDisplay.innerText;
+                pDisplay.innerText = "加油！差一點點！";
+                pDisplay.classList.add('text-amber-400');
+                setTimeout(() => {
+                    pDisplay.innerText = originalText;
+                    pDisplay.classList.remove('text-amber-400');
+                }, 800);
+            }
+
+            updateHUD();
+        }
+
+        function updateHUD() {
+            document.getElementById('scoreVal').innerText = score;
+            document.getElementById('comboVal').innerText = `x${combo}`;
+            document.getElementById('heartsContainer').innerText = '❤️ '.repeat(Math.max(0, hearts));
+            
+            if (currentMode === 'battle') {
+                document.getElementById('playerRaceVal').innerText = playerRaceScore;
+                document.getElementById('aiRaceVal').innerText = aiRaceScore;
+                document.getElementById('playerProgressBar').style.width = `${(playerRaceScore / 10) * 100}%`;
+                document.getElementById('aiProgressBar').style.width = `${(aiRaceScore / 10) * 100}%`;
+            }
+        }
+
+        function startSurvivalTimer() {
+            clearInterval(timerId);
+            timerId = setInterval(() => {
+                timer--;
+                document.getElementById('timerVal').innerText = `${timer}s`;
+                if (timer <= 0) {
+                    clearInterval(timerId);
+                    endGame(true, "時間到！你的速算耐力極為優秀！");
+                }
+            }, 1000);
+        }
+
+        function startAIBattleLogic() {
+            clearInterval(aiRaceTimer);
+            aiRaceTimer = setInterval(() => {
+                if (Math.random() > 0.35) { // AI scores periodically
+                    aiRaceScore++;
+                    updateHUD();
+                    if (aiRaceScore >= 10) {
+                        clearInterval(aiRaceTimer);
+                        endGame(false, "AI 神獸險勝一步！再接再厲一定能超越它！");
+                    }
+                }
+            }, 2800);
+        }
+
+        function useHint() {
+            playSound('click');
+            const hintBox = document.getElementById('hintBox');
+            document.getElementById('hintTitle').innerText = currentQuestion.hintTitle;
+            document.getElementById('hintText').innerText = currentQuestion.hintText;
+            hintBox.classList.remove('hidden');
+            speakText(`${currentQuestion.hintTitle}。${currentQuestion.hintText}`);
+        }
+
+        function closeHint() {
+            document.getElementById('hintBox').classList.add('hidden');
+        }
+
+        function endGame(isWin, msg) {
+            clearInterval(timerId);
+            clearInterval(aiRaceTimer);
+
+            document.getElementById('resultEmoji').innerText = isWin ? '🏆' : '💪';
+            document.getElementById('resultTitle').innerText = isWin ? '冒險成功！神獸降臨！' : '寶貴的經驗值增加！';
+            document.getElementById('resultEncouragement').innerText = msg;
+            document.getElementById('finalScore').innerText = score;
+            document.getElementById('finalCombo').innerText = `${maxCombo}x`;
+
+            let rank = 'S 級速算神童';
+            if (score < 300) rank = 'A 級速算騎士';
+            if (score < 1000 && currentMode === 'survival') rank = 'S+ 級狂暴學者';
+            document.getElementById('finalRank').innerText = rank;
+
+            showScreen('resultScreen');
+        }
+
+        function restartGame() {
+            startGame(currentMode, currentStageIndex);
+        }
+
+
+        /* ===================================================================
+         * 4. SPEED MATH CODEX MODAL & HANDBOOK
+         * =================================================================== */
+        function openCodex() {
+            playSound('click');
+            const container = document.getElementById('codexList');
+            container.innerHTML = '';
+
+            SPEED_MATH_CODEX.forEach(item => {
+                const box = document.createElement('div');
+                box.className = "bg-slate-900/90 p-4 rounded-2xl border border-purple-500/30 text-left space-y-2";
+                box.innerHTML = `
+                    <div class="flex justify-between items-center">
+                        <h4 class="text-amber-300 font-black text-base flex items-center gap-2">
+                            ✨ ${item.title}
+                        </h4>
+                        <span class="text-xs bg-purple-500/20 text-purple-300 px-2.5 py-0.5 rounded-full border border-purple-400/30 font-bold">
+                            ${item.level === 'low' ? '小三/小四' : item.level === 'med' ? '小四/小五' : '小五/小六'}
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-300">${item.desc}</p>
+                    <div class="bg-slate-950 p-2.5 rounded-xl border border-slate-800 text-xs font-mono text-emerald-300 space-y-1">
+                        <div>💡 口訣: ${item.shortcut}</div>
+                        <div>📐 公式: ${item.formula}</div>
+                    </div>
+                    <button onclick="speakText('${item.title}。${item.shortcut}')" class="text-xs text-amber-300 bg-amber-400/10 hover:bg-amber-400/20 px-3 py-1 rounded-lg border border-amber-400/30 font-bold flex items-center gap-1">
+                        🗣️ 聽語音口訣
+                    </button>
+                `;
+                container.appendChild(box);
+            });
+
+            document.getElementById('codexModal').classList.remove('hidden');
+        }
+
+        function closeCodex() {
+            playSound('click');
+            document.getElementById('codexModal').classList.add('hidden');
+        }
+
+
+        /* ===================================================================
+         * 5. HTML5 CANVAS BACKGROUND & PROCEDURAL BEAST RENDERING
+         * =================================================================== */
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let particles = [];
+        let stars = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            initStars();
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        function initStars() {
+            stars = [];
+            for (let i = 0; i < 70; i++) {
+                stars.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    size: Math.random() * 2 + 1,
+                    alpha: Math.random(),
+                    speed: Math.random() * 0.02 + 0.005
+                });
+            }
+        }
+
+        function triggerParticleBurst(isMega) {
+            const count = isMega ? 80 : 35;
+            const cx = canvas.width / 2;
+            const cy = canvas.height / 3;
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = Math.random() * (isMega ? 10 : 6) + 2;
+                particles.push({
+                    x: cx,
+                    y: cy,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    color: `hsl(${Math.random() * 360}, 100%, 65%)`,
+                    size: Math.random() * 6 + 3,
+                    alpha: 1,
+                    decay: Math.random() * 0.02 + 0.015
+                });
+            }
+        }
+
+        // Draw dynamic mythical beast on background canvas
+        function renderBeastCanvas(time) {
+            const cx = canvas.width / 2;
+            const cy = canvas.height * 0.28;
+            const floatY = Math.sin(time * 0.003) * 12;
+
+            ctx.save();
+            ctx.translate(cx, cy + floatY);
+
+            // Radiant Energy Aura
+            const bgGradient = ctx.createRadialGradient(0, 0, 10, 0, 0, 140);
+            bgGradient.addColorStop(0, 'rgba(251, 191, 36, 0.35)');
+            bgGradient.addColorStop(0.6, 'rgba(16, 185, 129, 0.15)');
+            bgGradient.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = bgGradient;
+            ctx.beginPath();
+            ctx.arc(0, 0, 150, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Legendary Beast Body Shape (Rayquaza-inspired Emerald Dragon Sprite)
+            ctx.rotate(Math.sin(time * 0.002) * 0.05);
+
+            // Dragon Tail / Body Swirl
+            ctx.strokeStyle = '#059669';
+            ctx.lineWidth = 28;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(-60, 40);
+            ctx.quadraticCurveTo(0, 80 + Math.sin(time * 0.004) * 10, 60, 40);
+            ctx.stroke();
+
+            // Yellow Ring Markings
+            ctx.strokeStyle = '#facc15';
+            ctx.lineWidth = 6;
+            ctx.beginPath();
+            ctx.arc(-20, 55, 12, 0, Math.PI * 2);
+            ctx.arc(20, 55, 12, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // Dragon Head
+            ctx.fillStyle = '#10b981';
+            ctx.beginPath();
+            ctx.ellipse(0, -10, 45, 35, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#34d399';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+
+            // Horns / Crests
+            ctx.fillStyle = '#047857';
+            ctx.beginPath();
+            ctx.moveTo(-25, -35);
+            ctx.lineTo(-50, -75);
+            ctx.lineTo(-10, -42);
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.moveTo(25, -35);
+            ctx.lineTo(50, -75);
+            ctx.lineTo(10, -42);
+            ctx.fill();
+
+            // Eyes (Glowing Yellow/Red)
+            ctx.fillStyle = '#fef08a';
+            ctx.beginPath();
+            ctx.arc(-16, -12, 8, 0, Math.PI * 2);
+            ctx.arc(16, -12, 8, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#dc2626';
+            ctx.beginPath();
+            ctx.arc(-16, -12, 4, 0, Math.PI * 2);
+            ctx.arc(16, -12, 4, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        function animate(time) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Draw Animated Starry Space Sky
+            stars.forEach(s => {
+                s.alpha += s.speed;
+                if (s.alpha > 1 || s.alpha < 0) s.speed = -s.speed;
+                ctx.fillStyle = `rgba(255, 255, 255, ${Math.abs(s.alpha)})`;
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // Draw Beast Canvas when in gameplay
+            if (!document.getElementById('gameplayScreen').classList.contains('hidden')) {
+                renderBeastCanvas(time);
+            }
+
+            // Draw Explosive Particles
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.alpha -= p.decay;
+
+                if (p.alpha <= 0) {
+                    particles.splice(i, 1);
+                    continue;
+                }
+
+                ctx.fillStyle = p.color;
+                ctx.globalAlpha = p.alpha;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.globalAlpha = 1;
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        // Initialize application window
+        window.onload = function() {
+            resizeCanvas();
+            requestAnimationFrame(animate);
+            selectLevel('low');
+        };
+    </script>
+</body>
+</html>
